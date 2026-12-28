@@ -1,0 +1,132 @@
+<!--
+================================================================
+  上宸工作台 · 每周工作台简报（电脑/手机浏览器均可打开）
+  用途：聚合近 7 天六大板块进展，可复制 / 导出 Markdown。
+  设计：沿用 DESIGN.md（墨蓝主色、卡片、无 emoji、无渐变）。
+================================================================
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1E3D5C">
+<title>上宸工作台 · 每周简报</title>
+<style>
+:root{
+  --color-ink-700:#1E3D5C; --color-ink-500:#3A6BA0; --color-ink-800:#16304B; --color-ink-50:#EEF3F9;
+  --color-neutral-900:#1A1D21; --color-neutral-600:#5A6168; --color-neutral-500:#7C848C;
+  --color-border:#E3E7EB; --color-neutral-50:#F7F8FA; --color-neutral-100:#EEF1F4;
+  --color-surface:#FFFFFF; --color-border-strong:#C9CFD5;
+  --color-success:#2E7D5B; --color-success-bg:#E8F3EE;
+  --shadow-sm:0 1px 3px rgba(15,31,51,.08),0 1px 2px rgba(15,31,51,.04);
+  --font-sans:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{margin:0;font-family:var(--font-sans); color:var(--color-neutral-900); background:var(--color-neutral-50); font-size:14px; line-height:1.6; padding:24px 16px 40px;}
+.wrap{max-width:760px; margin:0 auto;}
+.page-title{font-size:22px; font-weight:600; color:var(--color-ink-700); margin:0 0 4px;}
+.page-sub{color:var(--color-neutral-500); font-size:13px; margin:0 0 16px;}
+.card{background:var(--color-surface); border:1px solid var(--color-border); border-radius:12px; padding:18px; box-shadow:var(--shadow-sm); margin-bottom:16px;}
+.card-title{font-size:15px; font-weight:600; color:var(--color-neutral-900); margin:0 0 10px; display:flex; align-items:center; gap:8px;}
+.card-title .bar{width:4px; height:16px; background:var(--color-ink-700); border-radius:2px; display:inline-block;}
+.muted{color:var(--color-neutral-500); font-size:13px;}
+.btn{min-height:42px; padding:0 18px; border-radius:8px; font-size:14px; font-weight:600; border:1px solid transparent; cursor:pointer; font-family:inherit; transition:.15s ease; display:inline-flex; align-items:center; justify-content:center;}
+.btn-primary{background:var(--color-ink-700); color:#fff;}
+.btn-primary:hover{background:var(--color-ink-800);}
+.btn-secondary{background:#fff; color:var(--color-ink-700); border-color:var(--color-border-strong);}
+.btn-secondary:hover{background:var(--color-neutral-50);}
+.btn:active{transform:translateY(1px);}
+.btn:disabled{opacity:.6; cursor:default;}
+.bar-actions{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;}
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-bottom:14px;}
+.stat{background:var(--color-ink-50); border-radius:8px; padding:12px; text-align:center;}
+.stat .n{font-size:22px; font-weight:700; color:var(--color-ink-700);}
+.stat .l{font-size:12px; color:var(--color-neutral-600); margin-top:2px;}
+.md{white-space:pre-wrap; word-break:break-word; font-family:var(--font-sans); background:var(--color-neutral-50); border:1px solid var(--color-border); border-radius:8px; padding:14px; font-size:13.5px; line-height:1.7; max-height:60vh; overflow:auto;}
+.spinner{width:14px; height:14px; border:2px solid var(--color-ink-50); border-top-color:var(--color-ink-700); border-radius:50%; animation:spin .7s linear infinite; display:inline-block; vertical-align:-2px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.tip{font-size:13px; color:var(--color-neutral-600); background:var(--color-ink-50); border-radius:8px; padding:10px 12px; margin-top:12px;}
+.toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px); background:var(--color-ink-800); color:#fff; padding:10px 18px; border-radius:8px; font-size:13px; opacity:0; transition:.25s; pointer-events:none; z-index:99;}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="page-title">上宸工作台 · 每周简报</h1>
+  <p class="page-sub">自动汇总近 7 天六大板块进展（备忘 / 目标 / 育儿 / 学习 / 灵感 / 工作日志）。</p>
+
+  <div class="bar-actions">
+    <button class="btn btn-primary" id="refreshBtn">重新生成</button>
+    <button class="btn btn-secondary" id="copyBtn">复制全文</button>
+    <button class="btn btn-secondary" id="exportBtn">导出 Markdown</button>
+  </div>
+
+  <div class="card" id="statsCard" style="display:none">
+    <div class="card-title"><span class="bar"></span>本周概览</div>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="bar"></span>简报内容</div>
+    <div id="content"><div class="muted"><span class="spinner"></span> 正在生成本周简报…</div></div>
+  </div>
+
+  <div class="tip">提示：简报直接从电脑数据库实时聚合，电脑端双击启动后访问本页即可；手机连同一 WiFi 也可打开。需要长期归档，点「导出 Markdown」保存为文件。</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var API_BASE = (typeof window !== 'undefined' && window.SERVER_BASE ? window.SERVER_BASE : '') + '/api';
+  var ACCESS_CODE = (typeof window !== 'undefined' && window.ACCESS_CODE ? window.ACCESS_CODE : '');
+  var mdText = '';
+  function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){ t.classList.remove('show'); },1600); }
+  function fmtDate(ts){ if(!ts) return ''; var d=new Date(ts); var p=function(x){return String(x).padStart(2,'0');}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
+  function load(){
+    document.getElementById('content').innerHTML = '<div class="muted"><span class="spinner"></span> 正在生成本周简报…</div>';
+    fetch(API_BASE + '/weekly-digest' + (ACCESS_CODE ? '?code=' + encodeURIComponent(ACCESS_CODE) : ''))
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(data){
+        mdText = data.markdown || '';
+        var s = data.stats || {};
+        var stats = [
+          {n:s.wMemos||0, l:'工作备忘(新)'},
+          {n:s.wMemosDone||0, l:'工作已完成'},
+          {n:s.goals||0, l:'工作目标'},
+          {n:s.ideas||0, l:'灵感(新)'},
+          {n:s.notes||0, l:'学习笔记(新)'},
+          {n:s.growth||0, l:'成长记录'}
+        ];
+        document.getElementById('stats').innerHTML = stats.map(function(x){ return '<div class="stat"><div class="n">'+x.n+'</div><div class="l">'+x.l+'</div></div>'; }).join('');
+        document.getElementById('statsCard').style.display = 'block';
+        document.getElementById('content').innerHTML = '<div class="md">'+escapeHtml(mdText)+'</div>';
+        toast('已生成（'+ (data.since||'') +' ~ '+ (data.until||'') +'）');
+      })
+      .catch(function(e){ document.getElementById('content').innerHTML = '<div class="muted">生成失败：'+e.message+'。请确认工作台服务已启动。</div>'; });
+  }
+  function escapeHtml(s){ return (s||'').replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
+  document.getElementById('refreshBtn').addEventListener('click', load);
+  document.getElementById('copyBtn').addEventListener('click', function(){
+    if(!mdText){ toast('暂无可复制内容'); return; }
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(mdText).then(function(){ toast('已复制全文'); }, fallbackCopy); }
+    else fallbackCopy();
+    function fallbackCopy(){ try{ var ta=document.createElement('textarea'); ta.value=mdText; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); toast('已复制全文'); }catch(e){ toast('复制失败，请手动选择'); } }
+  });
+  document.getElementById('exportBtn').addEventListener('click', function(){
+    if(!mdText){ toast('暂无可导出内容'); return; }
+    var blob = new Blob([mdText], {type:'text/markdown;charset=utf-8'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '上宸工作台-每周简报-'+new Date().toISOString().slice(0,10)+'.md';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+    toast('已导出 Markdown');
+  });
+  load();
+})();
+</script>
+</body>
+</html>
