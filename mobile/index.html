@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>上宸工作台 · 正在跳转</title>
+  <meta http-equiv="refresh" content="0; url=/" />
+  <style>
+    :root{ --ink:#1E3D5C; --muted:#7C848C; }
+    *{box-sizing:border-box;}
+    html,body{margin:0;height:100%;}
+    body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+      display:flex;align-items:center;justify-content:center;background:#F7F8FA;color:var(--ink);}
+    .box{max-width:420px;padding:28px 24px;text-align:center;}
+    .logo{width:48px;height:48px;border-radius:12px;background:var(--ink);color:#fff;
+      display:inline-flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;margin-bottom:16px;}
+    h1{font-size:18px;margin:0 0 8px;}
+    p{font-size:14px;color:var(--muted);line-height:1.6;margin:6px 0;}
+    a{display:inline-block;margin-top:16px;padding:12px 22px;border-radius:10px;background:var(--ink);
+      color:#fff;text-decoration:none;font-size:14px;font-weight:600;}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="logo">上</div>
+    <h1>手机端已升级为统一版</h1>
+    <p>工作台现已合并为「一个响应式应用」：电脑、手机共用同一套界面与数据，随手记 / 目标 / 身体数据 / 工作日志全部实时同步。</p>
+    <p>正在为你跳转到主应用…</p>
+    <a href="/">若未自动跳转，点此进入</a>
+  </div>
+  <script>
+    // 立即跳转到主应用（同源根路径即 React SPA）。
+    try { window.location.replace('/'); } catch(e) { window.location.href = '/'; }
+  </script>
+</body>
+</html>
