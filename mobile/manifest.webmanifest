@@ -1,0 +1,32 @@
+{
+  "name": "上宸工作台·手机版",
+  "short_name": "上宸手机版",
+  "description": "手机端随身工作台，与电脑端零成本同域同步",
+  "lang": "zh-CN",
+  "start_url": "/mobile/",
+  "scope": "/mobile/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#16304B",
+  "theme_color": "#1E3D5C",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
