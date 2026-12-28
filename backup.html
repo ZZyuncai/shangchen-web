@@ -1,0 +1,215 @@
+<!--
+================================================================
+  上宸工作台 · 数据备份与恢复（电脑/手机浏览器均可打开）
+  用途：一键导出数据库备份；从备份文件恢复；查看当前数据量。
+  设计：沿用 DESIGN.md（墨蓝主色、卡片、无 emoji、无渐变）。
+
+  两种模式：
+    local（默认）—— 数据在本机浏览器里，直接读写 localStorage，不依赖服务器
+    cloud       —— 数据存在腾讯云，走 /api/backup 接口
+================================================================
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1E3D5C">
+<title>上宸工作台 · 数据备份</title>
+<style>
+:root{
+  --color-ink-700:#1E3D5C; --color-ink-500:#3A6BA0; --color-ink-800:#16304B; --color-ink-50:#EEF3F9;
+  --color-neutral-900:#1A1D21; --color-neutral-600:#5A6168; --color-neutral-500:#7C848C;
+  --color-border:#E3E7EB; --color-neutral-50:#F7F8FA; --color-neutral-100:#EEF1F4;
+  --color-surface:#FFFFFF; --color-border-strong:#C9CFD5;
+  --color-success:#2E7D5B; --color-success-bg:#E8F3EE;
+  --color-warning:#B7791F; --color-warning-bg:#FBF3E3;
+  --shadow-sm:0 1px 3px rgba(15,31,51,.08),0 1px 2px rgba(15,31,51,.04);
+  --font-sans:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{margin:0;font-family:var(--font-sans); color:var(--color-neutral-900); background:var(--color-neutral-50); font-size:14px; line-height:1.6; padding:24px 16px 40px;}
+.wrap{max-width:680px; margin:0 auto;}
+.page-title{font-size:22px; font-weight:600; color:var(--color-ink-700); margin:0 0 4px;}
+.page-sub{color:var(--color-neutral-500); font-size:13px; margin:0 0 16px;}
+.card{background:var(--color-surface); border:1px solid var(--color-border); border-radius:12px; padding:18px; box-shadow:var(--shadow-sm); margin-bottom:16px;}
+.card-title{font-size:15px; font-weight:600; color:var(--color-neutral-900); margin:0 0 10px; display:flex; align-items:center; gap:8px;}
+.card-title .bar{width:4px; height:16px; background:var(--color-ink-700); border-radius:2px; display:inline-block;}
+.muted{color:var(--color-neutral-500); font-size:13px;}
+.btn{min-height:42px; padding:0 18px; border-radius:8px; font-size:14px; font-weight:600; border:1px solid transparent; cursor:pointer; font-family:inherit; transition:.15s ease; display:inline-flex; align-items:center; justify-content:center; text-decoration:none;}
+.btn-primary{background:var(--color-ink-700); color:#fff;}
+.btn-primary:hover{background:var(--color-ink-800);}
+.btn-secondary{background:#fff; color:var(--color-ink-700); border-color:var(--color-border-strong);}
+.btn-secondary:hover{background:var(--color-neutral-50);}
+.btn:active{transform:translateY(1px);}
+.btn:disabled{opacity:.6; cursor:default;}
+.row{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+.note{font-size:13px; color:var(--color-neutral-600); background:var(--color-ink-50); border-radius:8px; padding:10px 12px; margin-top:12px;}
+.warn{background:var(--color-warning-bg); color:var(--color-warning);}
+.file-label{display:inline-flex; min-height:42px; padding:0 18px; border-radius:8px; background:#fff; color:var(--color-ink-700); border:1px solid var(--color-border-strong); align-items:center; cursor:pointer; font-weight:600;}
+.file-label:hover{background:var(--color-neutral-50);}
+input[type=file]{display:none;}
+.list{margin:0; padding:0; list-style:none;}
+.list li{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-top:1px solid var(--color-border);}
+.list li:first-child{border-top:none;}
+.list .nm{font-size:13px; color:var(--color-ink-700); word-break:break-all;}
+.list .mt{font-size:12px; color:var(--color-neutral-500);}
+.empty{color:var(--color-neutral-500); text-align:center; padding:12px 0; font-size:13px;}
+.spinner{width:14px; height:14px; border:2px solid var(--color-ink-50); border-top-color:var(--color-ink-700); border-radius:50%; animation:spin .7s linear infinite; display:inline-block; vertical-align:-2px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px); background:var(--color-ink-800); color:#fff; padding:10px 18px; border-radius:8px; font-size:13px; opacity:0; transition:.25s; pointer-events:none; z-index:99;}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="page-title">上宸工作台 · 数据备份</h1>
+  <p class="page-sub" id="pageSub">导出全部数据存成文件留底；需要时再导回来。手机电脑都能用。</p>
+
+  <div class="card">
+    <div class="card-title"><span class="bar"></span>导出备份</div>
+    <p class="muted">把整个工作台数据下载成一个 .json 文件。换设备、重装前建议先导一份。</p>
+    <div class="row" style="margin-top:12px">
+      <button class="btn btn-primary" id="exportBtn">导出备份文件</button>
+      <span class="muted" id="sizeHint"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="bar"></span>从备份恢复</div>
+    <p class="muted">选择之前导出的 <code>.json</code>（或旧版 <code>.db</code>）文件恢复数据。</p>
+    <div class="row" style="margin-top:12px">
+      <label class="file-label">选择备份文件<input type="file" id="fileInput" accept=".json,.db,application/json"></label>
+      <button class="btn btn-secondary" id="restoreBtn" disabled>恢复</button>
+    </div>
+    <div class="note warn">注意：恢复会<b>覆盖</b>本机现有数据。恢复完成后请回到工作台页面并<b>刷新</b>。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="bar"></span>本机数据概况</div>
+    <ul class="list" id="statList"><li class="empty"><span class="spinner"></span> 加载中…</li></ul>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var STORE_KEY = 'sc:localdb:v1';
+  var API_BASE = (typeof window !== 'undefined' && window.SERVER_BASE ? window.SERVER_BASE : '') + '/api';
+  var ACCESS_CODE = (typeof window !== 'undefined' && window.ACCESS_CODE ? window.ACCESS_CODE : '');
+  var MODE = 'local';
+  try { MODE = localStorage.getItem('sc:data:mode') || 'local'; } catch (e) {}
+  var selectedFile = null;
+
+  function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){ t.classList.remove('show'); },2200); }
+  function p2(x){ return String(x).padStart(2,'0'); }
+  function stamp(){ var d=new Date(); return d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'-'+p2(d.getHours())+p2(d.getMinutes()); }
+
+  function download(text, filename){
+    var blob = new Blob([text], {type:'application/json;charset=utf-8'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  }
+
+  function readLocalTables(){
+    try {
+      var s = localStorage.getItem(STORE_KEY);
+      if(!s) return null;
+      var o = JSON.parse(s);
+      return (o && o.tables) ? o.tables : null;
+    } catch(e){ return null; }
+  }
+  function writeLocalTables(tables){
+    localStorage.setItem(STORE_KEY, JSON.stringify({ v:1, tables: tables }));
+  }
+
+  // ===== 导出 =====
+  document.getElementById('exportBtn').addEventListener('click', function(){
+    if(MODE === 'cloud'){
+      window.location.href = API_BASE + '/backup' + (ACCESS_CODE ? '?code=' + encodeURIComponent(ACCESS_CODE) : '');
+      return;
+    }
+    var tables = readLocalTables();
+    if(!tables){ toast('本机还没有数据'); return; }
+    var payload = { version:1, exportedAt:new Date().toISOString(), tables: tables };
+    var text = JSON.stringify(payload);
+    download(text, '上宸工作台-数据备份-' + stamp() + '.json');
+    toast('已导出（' + (text.length/1024).toFixed(1) + ' KB）');
+  });
+
+  // ===== 恢复 =====
+  document.getElementById('fileInput').addEventListener('change', function(e){
+    selectedFile = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+    document.getElementById('restoreBtn').disabled = !selectedFile;
+    if(selectedFile) toast('已选择：' + selectedFile.name);
+  });
+
+  document.getElementById('restoreBtn').addEventListener('click', function(){
+    if(!selectedFile) return;
+    var btn = document.getElementById('restoreBtn'); btn.disabled = true;
+    selectedFile.text().then(function(text){
+      var payload = JSON.parse(text);
+      if(!payload || !payload.tables) throw new Error('这不是有效的数据备份文件');
+      if(MODE === 'cloud'){
+        return fetch(API_BASE + '/backup/restore' + (ACCESS_CODE ? '?code=' + encodeURIComponent(ACCESS_CODE) : ''), {
+          method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
+        }).then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+          .then(function(o){ if(!o.ok) throw new Error(o.j.error || '恢复失败'); });
+      }
+      writeLocalTables(payload.tables);
+      return true;
+    })
+    .then(function(){ toast('恢复成功，请回到工作台刷新页面'); loadStats(); })
+    .catch(function(e){ toast('恢复失败：' + e.message); })
+    .finally(function(){ btn.disabled = false; });
+  });
+
+  // ===== 概况 =====
+  function loadStats(){
+    var ul = document.getElementById('statList');
+    if(MODE === 'cloud'){
+      fetch(API_BASE + '/backup' + (ACCESS_CODE ? '?code=' + encodeURIComponent(ACCESS_CODE) : ''))
+        .then(function(r){ return r.json(); })
+        .then(function(payload){
+          var tables = (payload && payload.tables) || null;
+          render(tables, '云端');
+        })
+        .catch(function(){ ul.innerHTML = '<li class="empty">加载失败，请确认服务已启动或访问口令正确</li>'; });
+      return;
+    }
+    render(readLocalTables(), '本机');
+  }
+  function render(tables, from){
+    var ul = document.getElementById('statList');
+    if(!tables || !Object.keys(tables).length){
+      ul.innerHTML = '<li class="empty">' + from + '暂无数据（先去工作台录入一些内容）</li>';
+      document.getElementById('sizeHint').textContent = '';
+      return;
+    }
+    var names = { memos:'备忘', goals:'目标', ideas:'灵感', idea_summaries:'灵感汇总', growth:'成长记录',
+      dishes:'菜品', learning_notes:'学习笔记', scratch:'随手记', body_records:'身体数据',
+      weekly_logs:'周汇总', daily_logs:'工作日志', notifications:'通知', meta:'系统设置' };
+    var total = 0, html = '';
+    Object.keys(tables).forEach(function(k){
+      var n = (tables[k] || []).length;
+      total += n;
+      if(n) html += '<li><div><div class="nm">' + (names[k] || k) + '</div></div><div class="mt">' + n + ' 条</div></li>';
+    });
+    ul.innerHTML = html + '<li><div><div class="nm"><b>合计</b></div></div><div class="mt"><b>' + total + ' 条</b></div></li>';
+    var size = (JSON.stringify(tables).length/1024).toFixed(1);
+    document.getElementById('sizeHint').textContent = from + '共 ' + total + ' 条 · 约 ' + size + ' KB';
+  }
+
+  document.getElementById('pageSub').textContent = (MODE === 'cloud')
+    ? '当前数据存在腾讯云。导出全部数据留底；需要时再导回来。'
+    : '当前数据存在本机浏览器 + GitHub 私有仓库。这里可以随时导出一份文件留底。';
+  loadStats();
+})();
+</script>
+</body>
+</html>
