@@ -1,0 +1,184 @@
+<!--
+================================================================
+  上宸工作台 · 手机连接帮助页（在电脑浏览器打开）
+================================================================
+  用途：帮助用户拿到「手机访问电脑工作台」的局域网地址。
+  · 页首展示电脑本机地址 http://localhost:3001（电脑自己打开工作台用）。
+  · 加载后尝试 fetch('/api/local-ip')：
+      - 返回 {ips:[...]} → 列出每个 http://<ip>:3001/（主应用，已含手机适配）并带「复制」按钮；
+      - 接口暂缺 / 失败 → 降级提示用 ipconfig（Win）/ ip a（Linux/Mac）查本机局域网 IP，
+        再手动拼 http://<IP>:3001/。
+  设计：沿用 DESIGN.md —— 墨蓝主色、卡片、简洁；无 emoji 图标、无渐变。
+================================================================
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1E3D5C">
+<title>上宸工作台 · 手机连接</title>
+<style>
+:root{
+  --color-ink-700:#1E3D5C; --color-ink-500:#3A6BA0; --color-ink-800:#16304B; --color-ink-50:#EEF3F9;
+  --color-neutral-900:#1A1D21; --color-neutral-600:#5A6168; --color-neutral-500:#7C848C;
+  --color-border:#E3E7EB; --color-neutral-50:#F7F8FA; --color-neutral-100:#EEF1F4;
+  --color-surface:#FFFFFF; --color-border-strong:#C9CFD5;
+  --color-success:#2E7D5B; --color-success-bg:#E8F3EE;
+  --color-warning:#B7791F; --color-warning-bg:#FBF3E3;
+  --shadow-sm:0 1px 3px rgba(15,31,51,.08),0 1px 2px rgba(15,31,51,.04);
+  --shadow-md:0 4px 12px rgba(15,31,51,.08),0 2px 4px rgba(15,31,51,.04);
+  --font-sans:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --font-mono:"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{margin:0;font-family:var(--font-sans); color:var(--color-neutral-900); background:var(--color-neutral-50); font-size:14px; line-height:1.6; padding:24px 16px 40px;}
+.wrap{max-width:680px; margin:0 auto;}
+.page-title{font-size:22px; font-weight:600; color:var(--color-ink-700); margin:0 0 4px;}
+.page-sub{color:var(--color-neutral-500); font-size:13px; margin:0 0 20px;}
+.card{background:var(--color-surface); border:1px solid var(--color-border); border-radius:12px; padding:18px; box-shadow:var(--shadow-sm); margin-bottom:16px;}
+.card-title{font-size:15px; font-weight:600; color:var(--color-neutral-900); margin:0 0 10px; display:flex; align-items:center; gap:8px;}
+.card-title .bar{width:4px; height:16px; background:var(--color-ink-700); border-radius:2px; display:inline-block;}
+.muted{color:var(--color-neutral-500); font-size:13px;}
+.note{font-size:13px; color:var(--color-neutral-600); background:var(--color-ink-50); border-radius:8px; padding:10px 12px; margin-top:12px;}
+.url-row{display:flex; align-items:center; gap:10px; padding:12px 0; border-top:1px solid var(--color-border);}
+.url-row:first-of-type{border-top:none;}
+.url-main{flex:1; min-width:0;}
+.url-link{font-family:var(--font-mono); font-size:14px; color:var(--color-ink-700); word-break:break-all; text-decoration:none; font-weight:600;}
+.url-link:hover{text-decoration:underline;}
+.url-sub{font-size:12px; color:var(--color-neutral-500); margin-top:2px;}
+.btn{min-height:40px; padding:0 16px; border-radius:8px; font-size:13px; font-weight:600; border:1px solid transparent; cursor:pointer; font-family:inherit; transition:.15s ease; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;}
+.btn-primary{background:var(--color-ink-700); color:#fff;}
+.btn-primary:hover{background:var(--color-ink-800);}
+.btn-secondary{background:#fff; color:var(--color-ink-700); border-color:var(--color-border-strong);}
+.btn-secondary:hover{background:var(--color-neutral-50);}
+.btn:active{transform:translateY(1px);}
+.btn:disabled{opacity:.6; cursor:default;}
+.code{font-family:var(--font-mono); background:var(--color-neutral-100); border-radius:8px; padding:10px 12px; margin:8px 0; font-size:13px; color:var(--color-neutral-900); word-break:break-all;}
+.code .c{color:var(--color-neutral-500);}
+.steps{margin:8px 0 0; padding-left:20px;}
+.steps li{margin-bottom:6px; font-size:13px; color:var(--color-neutral-600);}
+.badge{display:inline-flex; align-items:center; height:22px; padding:0 9px; border-radius:6px; font-size:12px; font-weight:500;}
+.badge-info{background:var(--color-ink-50); color:var(--color-ink-700);}
+.badge-warning{background:var(--color-warning-bg); color:var(--color-warning);}
+.spinner{width:14px; height:14px; border:2px solid var(--color-ink-50); border-top-color:var(--color-ink-700); border-radius:50%; animation:spin .7s linear infinite; display:inline-block;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.empty{color:var(--color-neutral-500); text-align:center; padding:12px 0; font-size:13px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="page-title">上宸工作台 · 手机连接</h1>
+  <p class="page-sub">在电脑上打开本页，获取手机访问工作台所需的局域网地址。</p>
+
+  <div class="card">
+    <div class="card-title"><span class="bar"></span>电脑本机</div>
+    <div class="url-row">
+      <div class="url-main">
+        <a class="url-link" id="localLink" href="http://localhost:3001" target="_blank" rel="noopener">http://localhost:3001</a>
+        <div class="url-sub">电脑自己打开工作台（同一台电脑的浏览器）</div>
+      </div>
+      <button class="btn btn-secondary" data-copy="http://localhost:3001">复制</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="bar"></span>手机访问地址（局域网）</div>
+    <div id="mobileBox">
+      <div class="empty"><span class="spinner"></span> 正在检测本机局域网地址…</div>
+    </div>
+    <div class="note">
+      手机与电脑连<b>同一 WiFi</b> 后，打开上面任一个地址 → 点浏览器菜单<b>「添加到主屏幕」</b>即可在桌面生成图标（PWA 安装）。
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="bar"></span>数据工具</div>
+    <p class="muted">工作台的数据整理与备份入口（电脑、手机连同一 WiFi 均可打开）：</p>
+    <div class="row" style="margin-top:10px">
+      <a class="btn btn-secondary" href="/weekly">每周简报</a>
+      <a class="btn btn-secondary" href="/backup">数据备份 / 恢复</a>
+    </div>
+  </div>
+
+  <div class="card" id="manualCard" style="display:none">
+    <div class="card-title"><span class="bar"></span>自动检测不可用？手动获取</div>
+    <p class="muted">未能从服务端拿到局域网地址，请按系统自行查询本机 IP，再手动拼接手机访问地址：</p>
+    <div class="steps">
+      <li><b>Windows</b>：命令行执行 <code>ipconfig</code>，找「无线局域网适配器 WLAN」下的 <b>IPv4 地址</b>。</li>
+      <li><b>macOS / Linux</b>：终端执行 <code>ip a</code>（或 <code>ifconfig</code>），找 <b>inet</b> 字段里非 127.0.0.1 的地址。</li>
+      <li>把下面模板里的 <b>&lt;你的局域网IP&gt;</b> 替换为该地址，即手机访问地址。</li>
+    </div>
+    <div class="code">http://<span class="c">&lt;你的局域网IP&gt;</span>:3001/</div>
+    <div style="margin-top:8px"><button class="btn btn-secondary" data-copy="http://<你的局域网IP>:3001/">复制模板</button></div>
+    <p class="muted" style="margin-top:10px">提示：若服务端尚未提供 <code>/api/local-ip</code>，可让电脑端程序返回本机各网卡 IPv4 地址列表，本页会自动列出并附带「复制」按钮。</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var API_BASE = (typeof window !== 'undefined' && window.SERVER_BASE ? window.SERVER_BASE : '') + '/api';
+  var ACCESS_CODE = (typeof window !== 'undefined' && window.ACCESS_CODE ? window.ACCESS_CODE : '');
+  function copyText(text){
+    try {
+      if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).catch(function(){}); return; }
+    } catch(e){}
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+    } catch(e){}
+  }
+
+  // 复制按钮（事件委托）
+  document.addEventListener('click', function(e){
+    var btn = e.target.closest('[data-copy]');
+    if(btn){ copyText(btn.getAttribute('data-copy')); flash(btn); }
+  });
+  function flash(btn){
+    var old = btn.textContent;
+    btn.textContent = '已复制';
+    btn.disabled = true;
+    setTimeout(function(){ btn.textContent = old; btn.disabled = false; }, 1400);
+  }
+
+  function renderIps(ips){
+    var box = document.getElementById('mobileBox');
+    if(!ips || !ips.length){ showManual(); return; }
+    var html = '';
+    ips.forEach(function(ip){
+      var url = 'http://' + ip + ':3001/';
+      html += '<div class="url-row">' +
+        '<div class="url-main">' +
+          '<a class="url-link" href="'+url+'" target="_blank" rel="noopener">'+url+'</a>' +
+          '<div class="url-sub">手机浏览器打开此地址 → 添加到主屏幕</div>' +
+        '</div>' +
+        '<button class="btn btn-secondary" data-copy="'+url+'">复制</button>' +
+      '</div>';
+    });
+    box.innerHTML = html;
+  }
+  function showManual(){
+    document.getElementById('mobileBox').innerHTML = '<div class="empty">未检测到局域网地址，已切换为手动方式 ↓</div>';
+    document.getElementById('manualCard').style.display = 'block';
+  }
+
+  // 加载即检测本机局域网地址（接口缺失/失败则降级）
+  function detect(){
+    fetch(API_BASE + '/local-ip' + (ACCESS_CODE ? '?code=' + encodeURIComponent(ACCESS_CODE) : ''))
+      .then(function(res){ if(!res.ok) throw new Error('HTTP '+res.status); return res.json(); })
+      .then(function(data){
+        var ips = (data && Array.isArray(data.ips)) ? data.ips : null;
+        renderIps(ips);
+      })
+      .catch(function(){ showManual(); });
+  }
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', detect);
+  } else { detect(); }
+})();
+</script>
+</body>
+</html>
