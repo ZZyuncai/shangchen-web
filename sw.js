@@ -1,5 +1,5 @@
 /* 上宸工作台 Service Worker — PWA 离线缓存，无第三方依赖 */
-const CACHE_VERSION = 'shangchen-v31-fix-freeze-loop'
+const CACHE_VERSION = 'shangchen-v32-branches-map-fee-audit'
 const CORE_ASSETS = [
   './',
   './index.html',
