@@ -19,7 +19,9 @@
     <script>
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('/sw.js').catch(function () {})
+          // 相对路径 + 显式 scope：既能放域名根目录，也能放 GitHub Pages 子目录（/仓库名/）。
+          // 旧代码用绝对路径 /sw.js，在子路径部署时会注册到域名根（404），导致 SW 从未生效。
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {})
         })
       }
     </script>
