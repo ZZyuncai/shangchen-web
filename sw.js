@@ -1,5 +1,5 @@
 /* 上宸工作台 Service Worker — PWA 离线缓存，无第三方依赖 */
-const CACHE_VERSION = 'shangchen-v26-branches-copydue'
+const CACHE_VERSION = 'shangchen-v28-meta-split'
 const CORE_ASSETS = [
   './',
   './index.html',
